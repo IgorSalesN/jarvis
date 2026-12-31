@@ -710,6 +710,8 @@
   const PC_CHORDS = [['control', 'option'], ['control', 'shift']];
   const chords = () => (isMac() ? MAC_CHORDS : PC_CHORDS);
   const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+  // The microphone was refused: the Mac helper's word for it, and the Windows helper's (what Windows answered).
+  const micRefused = (msg) => msg.code === 'permission' || msg.reason === 'blocked';
   const voice = {
     level: 0, target: 0, bars: [], listening: false,
     drawMeter(dt) {
@@ -740,8 +742,8 @@
       } else if (msg.type === 'state' && msg.state === 'idle') { voice.listening = false; if (poseFn) poseFn = null; }
       else if (msg.type === 'error') {
         voice.listening = false; poseFn = null;
-        heard.textContent = msg.code === 'permission' ? 'I need the Microphone (step 2) to hear you.' : msg.code === 'nothing_heard' ? "Didn't catch that. Try again?" : 'Something went wrong. Try again?';
-        quip(msg.code === 'permission' ? 'I can’t hear you yet' : 'Again?');
+        heard.textContent = micRefused(msg) ? 'I need the Microphone (step 2) to hear you.' : msg.code === 'nothing_heard' ? "Didn't catch that. Try again?" : 'Something went wrong. Try again?';
+        quip(micRefused(msg) ? 'I can’t hear you yet' : 'Again?');
       }
       // Wayland: the Talk button turns into Send while it listens.
       if (bind() && msg.type === 'state') keys.tryLabel();
@@ -1223,7 +1225,7 @@
       } else if (msg.type === 'error') {
         talk.classList.remove('on'); input.placeholder = 'Type your answer…'; input.value = chat.before;
         poseFn = POSE.wait();
-        quip(msg.code === 'permission' ? 'I can’t hear you yet' : 'Didn’t catch that');
+        quip(micRefused(msg) ? 'I can’t hear you yet' : 'Didn’t catch that');
       }
       nav();
     },
@@ -1477,7 +1479,7 @@
       replies: q.get('replies') === 'voice' ? 'voice' : 'text', fishKey: q.get('fish') === '1',
       bind: q.get('session') === 'wayland' ? Object.fromEntries(['summon', 'talk', 'ask', 'list', 'panel'].map((k) => [k, `'/home/sam/Apps/Jarvis 0.1.33.AppImage' --${k}`])) : null,
       // &voicemode=live: Live picked in an earlier run (the Gemini key field shows straight away).
-      voiceMode: q.get('voicemode') === 'live' ? 'live' : 'classic', liveOk: ['darwin', 'linux'].includes(q.get('platform') || 'darwin'),
+      voiceMode: q.get('voicemode') === 'live' ? 'live' : 'classic', liveOk: (q.get('platform') || 'darwin') === 'darwin',
       tts: q.get('tts') === 'gemini' ? 'gemini' : 'fish', geminiKey: q.get('gemini') === '1', geminiVoice: 'Kore', liveVoice: 'Kore',
       geminiVoices: [['Zephyr', 'Bright'], ['Puck', 'Upbeat'], ['Charon', 'Informative'], ['Kore', 'Firm']].map(([id, style]) => ({ id, style })),
       keys: q.get('platform') === 'win32' ? { talk: ['control', 'option'], write: ['control', 'shift'], summon: 'Control+Shift+KeyS', snap: 'Control+Shift+KeyA' } : { talk: ['control', 'option'], write: win ? ['control', 'shift'] : ['option', 'command'], summon: 'Control+Alt+KeyS', snap: 'Control+Alt+KeyA' }, connected: null,
