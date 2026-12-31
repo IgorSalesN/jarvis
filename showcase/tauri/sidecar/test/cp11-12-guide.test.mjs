@@ -115,10 +115,10 @@ const FAKE_KEY = 'sk-cp12-GUIDE-0123456789abcdef';
   assert.equal(g.$('providers').hidden, false, 'CP-11: back to the sign-in cards');
   assert.equal(g.$('key-form').hidden, true);
 
-  // Where Live can't run (Windows and Linux for now, #74) it isn't offered: straight to the sign-in cards.
+  // Where Live can't run (Windows for now, #74) it isn't offered: straight to the sign-in cards.
   const l = openGuide();
   await tick();
-  l.reply(state({ step: 3, platform: 'linux', liveOk: false }));
+  l.reply(state({ step: 3, platform: 'win32', liveOk: false }));
   await tick();
   assert.equal(l.$('ai-version').hidden, true, 'CP-11: no Classic or Live pick');
   assert.equal(l.$('providers').hidden, false, 'CP-11: just the sign-in cards');
@@ -261,20 +261,5 @@ const FAKE_KEY = 'sk-cp12-GUIDE-0123456789abcdef';
   assert.match(checked.textContent, /^Use an existing folder/, 'a saved one opens as Use an existing folder');
   assert.match(h.$('brain-folder').textContent, /\/Users\/sam\/Notes/, 'with its folder');
   assert.equal(h.$('next').disabled, false);
-}
-// A refused microphone points at the Microphone step. The Mac helper says "permission"; the Windows one opens the mic
-// and passes on what Windows answered ("no_input", reason "blocked").
-for (const [error, heard] of [
-  [{ code: 'permission', what: 'microphone' }, /I need the Microphone \(step 2\)/],
-  [{ code: 'no_input', reason: 'blocked', message: 'access denied' }, /I need the Microphone \(step 2\)/],
-  [{ code: 'no_input', reason: 'busy', message: 'in use' }, /Something went wrong/],
-]) {
-  const g = openGuide();
-  await tick();
-  g.reply(state({ step: 6 }));
-  await tick();
-  assert.deepEqual(g.visible(), ['step-keys']);
-  g.reply({ kind: 'voice', type: 'error', ...error });
-  assert.match(g.$('heard').textContent, heard, `${error.code} ${error.reason ?? ''}`);
 }
 console.log('cp11-12-guide: CP-11 onboarding flow and CP-12 pasted keys ok');

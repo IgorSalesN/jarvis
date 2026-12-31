@@ -4,11 +4,9 @@
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { AGENT_TYPES, RETURNS } from './agents.mjs';
-import { followPaths } from './datadir.mjs';
-import { nextOccurrence, parseDue, parseRepeat, readJson, repeatLabel, writeJson } from './store.mjs';
+import { DIR, nextOccurrence, parseDue, parseRepeat, readJson, repeatLabel, writeJson } from './store.mjs';
 
-let FILE;
-followPaths((p) => { FILE = path.join(p.dir, 'jobs.json'); });
+const FILE = path.join(DIR, 'jobs.json');
 export const MAX_JOBS = 30;
 
 let jobs = null;
