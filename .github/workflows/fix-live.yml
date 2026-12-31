@@ -1,0 +1,79 @@
+name: Apply Linux Live (one-shot)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    env:
+      AISTUDIO_REPO: IgorSalesN/Jarvis-google-ai-studio
+      AISTUDIO_TOKEN: ${{ secrets.AISTUDIO_REPO_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Apply Linux Live only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add aistudio "https://x-access-token:${AISTUDIO_TOKEN}@github.com/${AISTUDIO_REPO}.git"
+          git fetch --depth=1 aistudio main
+
+          BRANCH="feat/linux-live"
+          git checkout -b "$BRANCH" origin/main
+
+          git checkout aistudio/main -- \
+            showcase/tauri/src-tauri/voice-win/src/audio.rs \
+            showcase/tauri/src-tauri/voice-win/src/main.rs
+
+          node <<'EOF'
+          const fs = require('fs');
+          function patch(file, pairs) {
+            let s = fs.readFileSync(file, 'utf8');
+            for (const [from, to] of pairs) {
+              if (s.includes(to)) continue;
+              if (!s.includes(from)) throw new Error(`Não encontrado em ${file}: ${from}`);
+              s = s.replace(from, to);
+            }
+            fs.writeFileSync(file, s);
+          }
+          patch('showcase/tauri/sidecar/platform.mjs', [
+            ["export const canLive = (platform) => platform === 'darwin';", "export const canLive = (platform) => platform === 'darwin' || platform === 'linux';"],
+          ]);
+          patch('showcase/tauri/sidecar/sidekick.mjs', [
+            ["if (m.reason === 'permission') openUrl(", "if (m.reason === 'permission' && MAC) openUrl("],
+            ["return liveCall.fail(m.reason === 'permission' ? 'mic_permission' : 'mic', m.reason);", "return liveCall.fail(m.reason === 'permission' && MAC ? 'mic_permission' : 'mic', m.reason);"],
+          ]);
+          patch('showcase/onboarding/onboarding.js', [
+            ["liveOk: (q.get('platform') || 'darwin') === 'darwin',", "liveOk: ['darwin', 'linux'].includes(q.get('platform') || 'darwin'),"],
+          ]);
+          patch('showcase/tauri/sidecar/test/platform.test.mjs', [
+            ["assert.deepEqual(['darwin', 'win32', 'linux', 'freebsd'].map(canLive), [true, false, false, false]);", "assert.deepEqual(['darwin', 'win32', 'linux', 'freebsd'].map(canLive), [true, false, true, false]);"],
+          ]);
+          patch('showcase/tauri/sidecar/test/livesupport.test.mjs', [
+            ['value:"linux"', 'value:"win32"'],
+          ]);
+          patch('showcase/tauri/sidecar/test/cp11-12-guide.test.mjs', [
+            ["platform: 'linux', liveOk: false", "platform: 'win32', liveOk: false"],
+          ]);
+          EOF
+
+          git add -A
+          git commit -m "✨ [feat] linux: enable Live mode in voice helper"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "$BRANCH"
+
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "✨ [feat] linux: enable Live mode in voice helper" \
+            --body "Aplica apenas o modo Live no Linux sem alterar arquivos mais novos do fork."
