@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       base_sha:
-        description: "Commit anterior do AI Studio já sincronizado (deixe vazio na 1ª vez)"
+        description: "Opcional: deixe vazio para detectar sozinho"
         required: false
         default: ""
 
@@ -37,10 +37,25 @@ jobs:
 
           HEAD_SHA=$(git rev-parse aistudio/main)
           SHORT_SHA=$(git rev-parse --short aistudio/main)
+
+          if [ -z "$BASE_SHA" ]; then
+            LAST_BODY=$(gh pr list --state merged --base main --limit 50 --json headRefName,body,mergedAt \
+              --jq '[.[] | select(.headRefName | startswith("aistudio-sync/"))] | sort_by(.mergedAt) | last | .body // ""')
+            BASE_SHA=$(printf '%s' "$LAST_BODY" | grep -oE '[0-9a-f]{40}' | head -n1 || true)
+          fi
+
+          if [ "$BASE_SHA" = "$HEAD_SHA" ]; then
+            echo "Nada novo no AI Studio desde o último PR mergeado."
+            exit 0
+          fi
+
           BASE_REF="origin/main"
           if [ -n "$BASE_SHA" ]; then
+            echo "Usando marcador automático: ${BASE_SHA}"
             git fetch --depth=1 aistudio "$BASE_SHA"
             BASE_REF="$BASE_SHA"
+          else
+            echo "Primeiro sync detectado — comparando com origin/main."
           fi
 
           git diff --diff-filter=AM "$BASE_REF" aistudio/main -- showcase/ \
