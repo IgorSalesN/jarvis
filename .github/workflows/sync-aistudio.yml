@@ -1,0 +1,64 @@
+name: Sync from AI Studio
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_sha:
+        description: "Commit anterior do AI Studio já sincronizado (deixe vazio na 1ª vez)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      AISTUDIO_REPO: IgorSalesN/Jarvis-google-ai-studio
+      AISTUDIO_TOKEN: ${{ secrets.AISTUDIO_REPO_TOKEN }}
+      BASE_SHA: ${{ inputs.base_sha }}
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gerar patch só de showcase/ e abrir PR
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add aistudio "https://x-access-token:${AISTUDIO_TOKEN}@github.com/${AISTUDIO_REPO}.git"
+          git fetch --depth=50 aistudio main
+
+          HEAD_SHA=$(git rev-parse aistudio/main)
+          SHORT_SHA=$(git rev-parse --short aistudio/main)
+          BASE_REF="origin/main"
+          if [ -n "$BASE_SHA" ]; then
+            git fetch --depth=1 aistudio "$BASE_SHA"
+            BASE_REF="$BASE_SHA"
+          fi
+
+          git diff --diff-filter=AM "$BASE_REF" aistudio/main -- showcase/ \
+            ':!**/package-lock.json' ':!**/Cargo.lock' \
+            > /tmp/aistudio.patch
+
+          if [ ! -s /tmp/aistudio.patch ]; then
+            echo "Nenhuma alteração encontrada em showcase/."
+            exit 0
+          fi
+
+          BRANCH="aistudio-sync/${SHORT_SHA}"
+          git checkout -b "$BRANCH" origin/main
+          git apply --index -3 /tmp/aistudio.patch
+          git commit -m "🔧 [chore] aistudio: sync showcase (${SHORT_SHA})"
+          git push -f origin "$BRANCH"
+
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "🔧 [chore] aistudio: sync showcase (${SHORT_SHA})" \
+            --body "Sync automático de \`showcase/\` (sem lockfiles e sem arquivos de preview). Commit base para o próximo sync: \`${HEAD_SHA}\`"
