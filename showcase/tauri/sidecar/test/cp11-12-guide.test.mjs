@@ -118,7 +118,7 @@ const FAKE_KEY = 'sk-cp12-GUIDE-0123456789abcdef';
   // Where Live can't run (Windows and Linux for now, #74) it isn't offered: straight to the sign-in cards.
   const l = openGuide();
   await tick();
-  l.reply(state({ step: 3, platform: 'linux', liveOk: false }));
+  l.reply(state({ step: 3, platform: 'freebsd', liveOk: false }));
   await tick();
   assert.equal(l.$('ai-version').hidden, true, 'CP-11: no Classic or Live pick');
   assert.equal(l.$('providers').hidden, false, 'CP-11: just the sign-in cards');
