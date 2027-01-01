@@ -18,7 +18,7 @@ fs.writeFileSync(file, JSON.stringify({ voiceMode: 'live', onboarded: true, setu
 const env = { ...process.env, HOME: home, USERPROFILE: home, JARVIS_DATA_DIR: data };
 for (const k of Object.keys(env)) if (/_API_KEY$|^JARVIS_HANDS$|^JARVIS_AGENT$/.test(k)) delete env[k];
 // On a computer that can run Live, the sidecar is told it's another one.
-const pretend = canLive(process.platform) ? ['--import', 'data:text/javascript,Object.defineProperty(process,"platform",{value:"linux"})'] : [];
+const pretend = canLive(process.platform) ? ['--import', 'data:text/javascript,Object.defineProperty(process,"platform",{value:"freebsd"})'] : [];
 const child = spawn(process.execPath, [...pretend, SIDEKICK], { env, stdio: ['pipe', 'pipe', 'pipe'] });
 const out = [];
 let buf = '', err = '';
