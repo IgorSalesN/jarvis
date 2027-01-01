@@ -46,7 +46,7 @@ assert.ok(hasWakeWord('darwin') && hasWakeWord('win32') && hasWakeWord('linux') 
 assert.ok(!hasHands('linux', '') && !canSnap('linux', '') && !canCircle('linux'));
 
 // Live calls: the Mac and Windows helpers stream the call's mic; Linux stays on Classic (#74).
-assert.deepEqual(['darwin', 'win32', 'linux', 'freebsd'].map(canLive), [true, true, false, false]);
+assert.deepEqual(['darwin', 'win32', 'linux', 'freebsd'].map(canLive), [true, true, true, false]);
 assert.equal(micSettingsUrl('win32'), 'ms-settings:privacy-microphone');
 assert.equal(micSettingsUrl('darwin'), 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone');
 assert.equal(micSettingsUrl('linux'), null);
